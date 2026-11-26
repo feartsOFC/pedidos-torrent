@@ -1,0 +1,8 @@
+.env
+bot/.env
+config.json
+!worker/config.example.json
+__pycache__/
+*.pyc
+*.log
+estado.json

@@ -1,0 +1,3 @@
+# Pedidos Torrent: leva os torrents prontos ao destino a cada 5 minutos
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/5 * * * * root flock -n /run/pedidos-torrent.lock /usr/local/bin/pedidos-torrent-worker --config /etc/pedidos-torrent/config.json >/dev/null 2>>/var/log/pedidos-torrent.log
