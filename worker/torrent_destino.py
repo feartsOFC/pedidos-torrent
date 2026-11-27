@@ -167,7 +167,7 @@ def escolher_destino(pc, tamanho):
 
 def remotos(pc, destino, topo):
     alvo = f"{destino}/{topo}"
-    r = ps(pc, f"New-Item -ItemType Directory -Force -LiteralPath '{destino}' | Out-Null; "
+    r = ps(pc, f"[IO.Directory]::CreateDirectory('{destino}') | Out-Null; "  # New-Item do PowerShell 5.1 não tem -LiteralPath
                f"$b=(Resolve-Path -LiteralPath '{destino}').ProviderPath.TrimEnd('\\').Length+1; "
                f"if (Test-Path -LiteralPath '{alvo}') {{ Get-Item -LiteralPath '{alvo}' | ? {{ -not $_.PSIsContainer }} | "
                f"% {{ $_.FullName.Substring($b).Replace('\\','/') + '|' + $_.Length }}; "
