@@ -52,6 +52,7 @@ bot       🍿 Sintel (2010) já está no Jellyfin. Pode assistir.
 - **Respeita a conta de luz.** Faixas de horário bloqueadas são configuráveis, por exemplo a ponta da Tarifa Branca (17:30–20:30 em dias úteis, sem os feriados nacionais) ou a janela do backup. O worker não começa uma cópia que vá cruzar uma delas.
 - **Liga e desliga sozinho.** O PC acorda por Wake-on-LAN e só é desligado se estava desligado antes.
 - **Escolhe o disco.** O destino pode ser fixo (`F:/torrents`) ou o disco NTFS com mais espaço livre do PC, sempre deixando uma folga.
+- **Não afoga o disco do servidor.** A leitura roda com `nice`. Se existir o módulo opcional `homelab_modo_copia` (em `/usr/local/bin`), a cópia entra nele: pausa os torrents enquanto copia e limita a leitura se o disco continuar saturado. Sem o módulo, nada muda.
 - **Cópia conferida e retomável.** Cada arquivo é comparado pelo tamanho. Se o PC reiniciar no meio, a próxima rodada continua de onde parou, e o servidor só apaga depois que tudo bate.
 - **Jellyfin sem trabalho manual.** Ele usa o parse do Radarr/Sonarr para saber se é filme ou série. Se não conseguir, pergunta com botões. Depois adiciona o título sem disparar busca e importa por hardlink, sem ocupar o dobro do espaço.
 - **Sem portas novas.** O bot só fala com o Discord e com o qBittorrent, e o worker usa SSH de saída.

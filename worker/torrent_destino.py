@@ -28,6 +28,22 @@ PCS = CFG.get("pcs", {})
 MIDIA = CFG.get("midia", {})                              # {"ct": 206} = qBit/Radarr/Sonarr num CT do Proxmox; sem "ct" = local
 ARR = CFG.get("arr", {})
 
+# Modo cópia do homelab (pausa os torrents e limita a leitura se o disco saturar). Opcional: fora do host do
+# homelab o módulo não existe e as cópias rodam só com nice.
+sys.path.append("/usr/local/bin")
+try:
+    import homelab_modo_copia as MODO_COPIA
+except ImportError:
+    MODO_COPIA = None
+
+
+def leitor_tar(cmd, quem):
+    """Comando que lê o arquivo do disco do servidor; entra no modo cópia na primeira vez."""
+    if MODO_COPIA and not TESTE:
+        MODO_COPIA.inicio(quem)
+        return MODO_COPIA.comando(["nice", "-n", "10"] + cmd)
+    return ["nice", "-n", "10"] + cmd
+
 
 def minutos(hhmm):
     h, m = hhmm.split(":")
@@ -192,7 +208,7 @@ def copiar(pc, t, base_host, destino):
         if not faltam:
             return len(arquivos)
         for p, s in faltam:
-            leitor = subprocess.Popen(["ionice", "-c3", "nice", "-n", "10", "tar", "--format=pax", "-cf", "-", "-C", base_host, p],
+            leitor = subprocess.Popen(leitor_tar(["tar", "--format=pax", "-cf", "-", "-C", base_host, p], "torrentbot"),
                                       stdout=subprocess.PIPE)
             r = ssh(pc, f"tar -xf - -C {destino}", entrada=leitor.stdout, timeout=None)
             leitor.stdout.close()
@@ -336,6 +352,8 @@ def jellyfin(t, tipo):
 
 # ---------- principal ----------
 def main():
+    if MODO_COPIA and not TESTE:
+        MODO_COPIA.limpar()
     try:
         est = json.load(open(ESTADO))
     except Exception:
