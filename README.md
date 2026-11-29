@@ -185,3 +185,5 @@ Torrents sem a etiqueta `discord` são ignorados. Torrent sem dono fica no servi
 ## Licença
 
 [MIT](LICENSE)
+
+Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
