@@ -47,6 +47,10 @@ bot       🎬 Não consegui saber se Sintel é filme ou série. Qual é?   [Fil
 bot       🍿 Sintel (2010) já está no Jellyfin. Pode assistir.
 ```
 
+E quando o dono tem PC (a cópia é feita com Wake-on-LAN e conferência de tamanho):
+
+![Pedido indo para o PC no Discord](docs/img/discord.png)
+
 ## Destaques
 
 - **Respeita a conta de luz.** Faixas de horário bloqueadas são configuráveis, por exemplo a ponta da Tarifa Branca (17:30–20:30 em dias úteis, sem os feriados nacionais) ou a janela do backup. O worker não começa uma cópia que vá cruzar uma delas.
