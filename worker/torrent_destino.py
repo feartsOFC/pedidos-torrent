@@ -13,7 +13,7 @@ Os avisos saem pelo próprio bot (avisar.py), respondendo à mensagem original.
 Uso: torrent_destino.py [--config /etc/pedidos-torrent/config.json] [--teste]
      --teste mostra o que faria, sem copiar, importar, apagar nem avisar.
 """
-import datetime as dt, json, os, socket, subprocess, sys, time, urllib.parse, urllib.request
+import datetime as dt, json, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
 
 ARGS = sys.argv[1:]
 TESTE = "--teste" in ARGS
@@ -133,11 +133,60 @@ def ssh(pc, comando, entrada=None, timeout=300):
     return subprocess.run(base, stdin=entrada, capture_output=True, text=True, errors="replace", timeout=timeout)
 
 
-def ps(pc, script):
+def ps(pc, script, timeout=300):
     import base64
     script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue'; " + script
     enc = base64.b64encode(script.encode("utf-16-le")).decode()
-    return ssh(pc, f"powershell -NoProfile -NonInteractive -EncodedCommand {enc}")
+    return ssh(pc, f"powershell -NoProfile -NonInteractive -EncodedCommand {enc}", timeout=timeout)
+
+
+def lit(texto):
+    """Texto para ir entre aspas simples no PowerShell: ' vira ''. Sem isso um torrent como "Assassin's Creed"
+    quebrava o comando (e um nome montado de propósito rodaria comando no PC)."""
+    return str(texto).replace("'", "''")
+
+
+OCIOSO_EM_USO_MIN = 15
+
+
+def ocioso_min(t):
+    """Coluna de ocioso do quser: "none"/"nenhum"/"." = 0; "5" = 5 min; "1:05" = 65; "2+03:00" = 2 dias e 3 h."""
+    t = t.strip().lower()
+    if t in ("none", "nenhum", "nenhuma", "."):
+        return 0
+    m = re.fullmatch(r"(?:(\d+)\+)?(?:(\d+):)?(\d+)", t)
+    if not m:
+        return None
+    d, h, mi = (int(x) if x else 0 for x in m.groups())
+    return d * 1440 + h * 60 + mi
+
+
+def em_uso(saida_quser, limite_min=OCIOSO_EM_USO_MIN):
+    """True se há sessão ativa no Windows com uso (teclado/mouse) nos últimos `limite_min` minutos.
+    Entende o quser em inglês (Active) e em português (Ativo)."""
+    for linha in saida_quser.splitlines()[1:]:
+        cols = linha.lstrip(">").split()
+        for i, c in enumerate(cols[:-1]):
+            if c.lower() in ("active", "ativo", "ativa"):
+                o = ocioso_min(cols[i + 1])
+                if o is None or o < limite_min:
+                    return True
+    return False
+
+
+def desligar(pc):
+    """Desliga o PC que o worker ligou, menos se alguém começou a usar no meio da cópia. Nunca levanta exceção
+    (o estado da rodada ainda precisa ser gravado). Devolve True se mandou desligar."""
+    try:
+        if em_uso(ssh(pc, "quser", timeout=60).stdout):
+            log(f"{pc['nome']}: ficou ligado — tem alguém usando")
+            return False
+        ssh(pc, "shutdown.exe /s /t 120", timeout=60)
+        log(f"{pc['nome']}: desligando (foi ligado pelo worker)")
+        return True
+    except Exception as e:  # noqa: BLE001
+        log(f"{pc['nome']}: não consegui desligar ({e})")
+        return False
 
 
 def online(pc):
@@ -182,7 +231,7 @@ def escolher_destino(pc, tamanho):
 
 
 def remotos(pc, destino, topo):
-    alvo = f"{destino}/{topo}"
+    alvo, destino = lit(f"{destino}/{topo}"), lit(destino)
     r = ps(pc, f"[IO.Directory]::CreateDirectory('{destino}') | Out-Null; "  # New-Item do PowerShell 5.1 não tem -LiteralPath
                f"$b=(Resolve-Path -LiteralPath '{destino}').ProviderPath.TrimEnd('\\').Length+1; "
                f"if (Test-Path -LiteralPath '{alvo}') {{ Get-Item -LiteralPath '{alvo}' | ? {{ -not $_.PSIsContainer }} | "
@@ -220,7 +269,23 @@ def copiar(pc, t, base_host, destino):
     erradas = [p for p, s in arquivos if ja.get(p) != s]
     if erradas:
         raise RuntimeError(f"{len(erradas)} arquivo(s) não conferem no PC (ex.: {erradas[0]})")
+    conferir_hash(pc, base_host, destino, arquivos)
     return len(arquivos)
+
+
+def conferir_hash(pc, base_host, destino, arquivos):
+    """SHA-256 de cada arquivo no servidor × no PC (Get-FileHash). Pega a cópia que chegou corrompida (o tamanho
+    bate, o conteúdo não). Se não bater, apaga o arquivo do PC (a próxima rodada copia de novo) e falha."""
+    for p, tam in arquivos:
+        r = subprocess.run(leitor_tar(["sha256sum", os.path.join(base_host, p)], "torrentbot"), capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(f"sha256 no servidor falhou: {r.stderr.strip()[-150:]}")
+        local = r.stdout.split()[0].lower()
+        alvo = lit(f"{destino}/{p}")
+        r = ps(pc, f"(Get-FileHash -Algorithm SHA256 -LiteralPath '{alvo}').Hash", timeout=max(600, tam / 20e6))
+        if (r.stdout.strip().splitlines() or [""])[-1].strip().lower() != local:
+            ps(pc, f"Remove-Item -LiteralPath '{alvo}' -Force")
+            raise RuntimeError(f"{os.path.basename(p)} chegou diferente no PC (SHA-256 não confere) — apagado, copio de novo")
 
 
 # ---------- Jellyfin (roda onde estão o Radarr/Sonarr; as chaves de API são lidas lá e não saem de lá) ----------
@@ -342,8 +407,11 @@ def raiz_midia():
 def jellyfin(t, tipo):
     cfg = {"qbit_url": MIDIA.get("qbit_url_local", QBIT), "grupo": ARR.get("grupo", "media"),
            "radarr": ARR["radarr"], "sonarr": ARR["sonarr"]}
-    r = subprocess.run(executar_midia(["python3", "-c", JELLY, t["hash"], tipo, json.dumps(cfg)]),
-                       capture_output=True, text=True, errors="replace", timeout=900)
+    try:
+        r = subprocess.run(executar_midia(["python3", "-c", JELLY, t["hash"], tipo, json.dumps(cfg)]),
+                           capture_output=True, text=True, errors="replace", timeout=900)
+    except subprocess.TimeoutExpired:  # não derruba a rodada (PCs ligados e estado ficariam para trás)
+        return {"erro": "Radarr/Sonarr não terminaram a importação em 15 min"}
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
@@ -434,7 +502,7 @@ def main():
                 qbit("/torrents/delete", {"hashes": h, "deleteFiles": "true"})
                 mins = (time.time() - t0) / 60
                 avisar(h, f"💾 **{t['name']}** está no {pc['nome']} em `{destino.replace('/', chr(92))}` "
-                          f"({n} arquivo(s), {t['size'] / 1e9:.1f} GB, {mins:.0f} min, tamanhos conferidos). Apagado do servidor.")
+                          f"({n} arquivo(s), {t['size'] / 1e9:.1f} GB, {mins:.0f} min, conferido por SHA-256). Apagado do servidor.")
                 log(f"{pc['nome']}: ok {t['name']} em {mins:.0f} min")
                 est.pop(h, None)
             except Exception as e:
@@ -444,8 +512,7 @@ def main():
                               "Continua no servidor; tento de novo a cada 5 min (sem repetir este aviso).")
                 break
         if dono in acordados:
-            ssh(pc, "shutdown.exe /s /t 120", timeout=60)
-            log(f"{pc['nome']}: desligando (foi ligado pelo worker)")
+            desligar(pc)
 
     vivos = {t["hash"] for t in ts}
     est = {h: v for h, v in est.items() if h in vivos}

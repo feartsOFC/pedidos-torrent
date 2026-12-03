@@ -32,6 +32,25 @@ def ler_donos():
 
 
 DONOS = ler_donos()
+
+def ler_donos_discord():
+    """DONOS_DISCORD="ana:123456789012345678,bruno:..." (chave do dono : id da conta no Discord). Vazio = qualquer
+    pessoa do canal escolhe qualquer dono (como antes). Preenchido = cada um escolhe o próprio PC ou o Jellyfin; quem
+    não está na lista, só o Jellyfin (o worker liga e copia para o PC escolhido)."""
+    mapa = {}
+    for item in filter(None, (x.strip() for x in os.environ.get("DONOS_DISCORD", "").split(","))):
+        chave, _, uid = item.partition(":")
+        if uid.strip().isdigit():
+            mapa[int(uid)] = chave.strip().lower()
+    return mapa
+
+
+DONOS_DISCORD = ler_donos_discord()
+
+
+def pode_escolher(user_id, escolha):
+    return not DONOS_DISCORD or escolha == "jellyfin" or DONOS_DISCORD.get(user_id) == escolha
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("pedidos-torrent")
 
@@ -186,6 +205,12 @@ class Bot(discord.Client):
             t = await info(s, hash_)
             if not t:
                 await inter.response.edit_message(content=inter.message.content + "\n❌ Esse torrent não está mais no qBittorrent.", view=None)
+                return
+            if acao == "dono" and not pode_escolher(inter.user.id, escolha):
+                meu = DONOS_DISCORD.get(inter.user.id)
+                await inter.response.send_message(
+                    "❌ Você só pode escolher " + (f"o seu PC ({DONOS[meu][0]}) ou " if meu in DONOS else "") + "o Jellyfin.",
+                    ephemeral=True)
                 return
             if acao == "dono":
                 if escolha not in DONOS:

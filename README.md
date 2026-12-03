@@ -20,7 +20,7 @@
 1. Alguém cola um **link magnet** ou anexa um **arquivo `.torrent`** no canal.
 2. O bot coloca no qBittorrent e pergunta **de quem é** com botões.
 3. Quando o download termina, o worker leva o arquivo para o lugar certo e avisa no mesmo fio:
-   - **Dono com PC** → liga o PC pela rede (Wake-on-LAN), copia, confere arquivo por arquivo, apaga do servidor e desliga o PC de novo (só se foi ele que ligou).
+   - **Dono com PC** → liga o PC pela rede (Wake-on-LAN), copia, confere arquivo por arquivo (tamanho e SHA-256), apaga do servidor e desliga o PC de novo (só se foi ele que ligou e ninguém começou a usar).
    - **Jellyfin** → descobre se é filme ou série, entrega para o Radarr/Sonarr importar e o Jellyfin já mostra.
 
 ```mermaid
@@ -121,6 +121,7 @@ docker logs -f pedidos-torrent   # "conectado como … ouvindo o canal …"
 | `QBIT_URL` | `http://192.168.1.50:8080/api/v2` | API do qBittorrent |
 | `DONOS` | `ana:Ana:🖥️,bruno:Bruno:💻` | `chave:Nome:emoji`. A chave precisa existir em `pcs` no config do worker. |
 | `JELLYFIN` | `1` | `1` mostra o botão Jellyfin |
+| `DONOS_DISCORD` | `ana:123456789012345678,bruno:…` | Opcional. `chave:id da conta no Discord`. Vazio = qualquer pessoa do canal escolhe qualquer dono; preenchido = cada um escolhe o próprio PC ou o Jellyfin (quem não está na lista, só o Jellyfin). |
 
 ### 3. Worker
 
