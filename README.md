@@ -188,3 +188,10 @@ Torrents sem a etiqueta `discord` são ignorados. Torrent sem dono fica no servi
 [MIT](LICENSE)
 
 Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
+
+## Testes
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+Sem rede, sem PC e sem qBit (tudo substituído). O bot é testado sem o discord.py.

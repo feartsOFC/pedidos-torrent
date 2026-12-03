@@ -2,6 +2,18 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.1.1] — 02/12/2026
+
+### Corrigido
+- Pasta de destino com espaço (ex.: `D:/Meus Downloads`) quebrava a cópia: o `tar -C` agora vai entre aspas.
+- O estado do worker é gravado num arquivo temporário e trocado de uma vez: queda de luz no meio da gravação não deixa
+  o JSON pela metade (o worker esqueceria quem ligou qual PC).
+
+### Novo
+- `tests/`: 23 testes de unidade sem rede (`python3 -m unittest discover -s tests -t .`): apóstrofo no PowerShell,
+  PC em uso não é desligado, SHA-256 que não confere, destino com espaço, feriados móveis e faixas bloqueadas, regra
+  `DONOS_DISCORD` do bot.
+
 ## [1.1.0] — 02/12/2026
 
 ### Novo

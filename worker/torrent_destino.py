@@ -45,6 +45,15 @@ def leitor_tar(cmd, quem):
     return ["nice", "-n", "10"] + cmd
 
 
+def gravar_estado(est):
+    """Grava em .tmp e troca: um reboot/queda no meio não deixa o estado truncado (o worker leria {} e
+    esqueceria quem ligou qual PC)."""
+    os.makedirs(os.path.dirname(ESTADO), exist_ok=True)
+    with open(ESTADO + ".tmp", "w") as f:
+        json.dump(est, f)
+    os.replace(ESTADO + ".tmp", ESTADO)
+
+
 def minutos(hhmm):
     h, m = hhmm.split(":")
     return int(h) * 60 + int(m)
@@ -259,7 +268,7 @@ def copiar(pc, t, base_host, destino):
         for p, s in faltam:
             leitor = subprocess.Popen(leitor_tar(["tar", "--format=pax", "-cf", "-", "-C", base_host, p], "torrentbot"),
                                       stdout=subprocess.PIPE)
-            r = ssh(pc, f"tar -xf - -C {destino}", entrada=leitor.stdout, timeout=None)
+            r = ssh(pc, f'tar -xf - -C "{destino}"', entrada=leitor.stdout, timeout=None)  # aspas: destino com espaço
             leitor.stdout.close()
             leitor.wait()
             if r.returncode or leitor.returncode:
@@ -517,8 +526,7 @@ def main():
     vivos = {t["hash"] for t in ts}
     est = {h: v for h, v in est.items() if h in vivos}
     if not TESTE:
-        os.makedirs(os.path.dirname(ESTADO), exist_ok=True)
-        json.dump(est, open(ESTADO, "w"))
+        gravar_estado(est)
 
 
 if __name__ == "__main__":
