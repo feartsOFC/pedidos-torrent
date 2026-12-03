@@ -36,7 +36,8 @@ DONOS = ler_donos()
 def ler_donos_discord():
     """DONOS_DISCORD="ana:123456789012345678,bruno:..." (chave do dono : id da conta no Discord). Vazio = qualquer
     pessoa do canal escolhe qualquer dono (como antes). Preenchido = cada um escolhe o próprio PC ou o Jellyfin; quem
-    não está na lista, só o Jellyfin (o worker liga e copia para o PC escolhido)."""
+    não está na lista, só o Jellyfin (o worker liga e copia para o PC escolhido). Chave `*` = dono do bot: escolhe
+    qualquer PC ou o Jellyfin (ex.: DONOS_DISCORD="*:123456789012345678")."""
     mapa = {}
     for item in filter(None, (x.strip() for x in os.environ.get("DONOS_DISCORD", "").split(","))):
         chave, _, uid = item.partition(":")
@@ -49,7 +50,7 @@ DONOS_DISCORD = ler_donos_discord()
 
 
 def pode_escolher(user_id, escolha):
-    return not DONOS_DISCORD or escolha == "jellyfin" or DONOS_DISCORD.get(user_id) == escolha
+    return not DONOS_DISCORD or escolha == "jellyfin" or DONOS_DISCORD.get(user_id) in (escolha, "*")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("pedidos-torrent")

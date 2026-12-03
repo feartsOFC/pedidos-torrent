@@ -41,6 +41,14 @@ class TestDonosDiscord(unittest.TestCase):
         self.assertFalse(pode(333, "bruno"))       # desconhecido não escolhe PC de ninguém
         self.assertTrue(pode(333, "jellyfin"))     # mas pode mandar para o Jellyfin
 
+    def test_dono_do_bot_escolhe_tudo(self):
+        ns = self.carregar("*:999999999999999999")
+        pode = ns["pode_escolher"]
+        for escolha in ("bruno", "lucas", "jellyfin"):
+            self.assertTrue(pode(999999999999999999, escolha))
+        self.assertFalse(pode(111, "bruno"))       # os outros: só o Jellyfin
+        self.assertTrue(pode(111, "jellyfin"))
+
 
 class TestFonte(unittest.TestCase):
     def test_interacao_confere_dono(self):

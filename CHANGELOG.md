@@ -2,6 +2,12 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.2.0] — 02/12/2026
+
+### Novo
+- `DONOS_DISCORD` aceita a chave `*` para o dono do bot: ele escolhe qualquer PC ou o Jellyfin
+  (ex.: `DONOS_DISCORD="*:123456789012345678"`). Quem não está na lista continua só com o Jellyfin.
+
 ## [1.1.1] — 02/12/2026
 
 ### Corrigido

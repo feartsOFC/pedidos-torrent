@@ -121,7 +121,7 @@ docker logs -f pedidos-torrent   # "conectado como … ouvindo o canal …"
 | `QBIT_URL` | `http://192.168.1.50:8080/api/v2` | API do qBittorrent |
 | `DONOS` | `ana:Ana:🖥️,bruno:Bruno:💻` | `chave:Nome:emoji`. A chave precisa existir em `pcs` no config do worker. |
 | `JELLYFIN` | `1` | `1` mostra o botão Jellyfin |
-| `DONOS_DISCORD` | `ana:123456789012345678,bruno:…` | Opcional. `chave:id da conta no Discord`. Vazio = qualquer pessoa do canal escolhe qualquer dono; preenchido = cada um escolhe o próprio PC ou o Jellyfin (quem não está na lista, só o Jellyfin). |
+| `DONOS_DISCORD` | `ana:123456789012345678,bruno:…` | Opcional. `chave:id da conta no Discord`. Vazio = qualquer pessoa do canal escolhe qualquer dono; preenchido = cada um escolhe o próprio PC ou o Jellyfin (quem não está na lista, só o Jellyfin). Chave `*` = dono do bot: escolhe qualquer PC (`*:123456789012345678`). |
 
 ### 3. Worker
 
