@@ -194,4 +194,5 @@ Histórico de versões: [CHANGELOG.md](CHANGELOG.md).
 ```bash
 python3 -m unittest discover -s tests -t .
 ```
-Sem rede, sem PC e sem qBit (tudo substituído). O bot é testado sem o discord.py.
+Sem rede, sem PC, sem qBit e sem Discord (tudo substituído): 127 testes, menos de 1 s. O bot é testado sem o
+discord.py (stubs mínimos de `discord` e `aiohttp`); o worker, do aviso ao `main()` de ponta a ponta.

@@ -2,6 +2,24 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.2.2] — 08/12/2026
+
+### Novo
+- `tests/test_bot_handlers.py`: 41 testes do bot (`bot/bot.py`) importado de verdade, com stubs mínimos de `discord` e
+  `aiohttp` (rodam sem o discord.py e sem rede): hash do magnet (hex e base32) e do `.torrent` (SHA-1 do `info`),
+  leitura de `DONOS`/`JELLYFIN`, estado, API do qBit (HTTP 403/500, JSON inválido), mensagens (ignora bots e outros
+  canais, separa magnets e anexos `.torrent`, recusa arquivo > 10 MB ou sem hash, "já estava no qBittorrent", qBit que
+  recusa) e botões (dono, Filme/Série, torrent que sumiu, permissão por `DONOS_DISCORD` com a mensagem certa para cada
+  um, dono desconhecido, erro só para quem clicou).
+- `tests/test_worker_fluxo.py`: 52 testes do worker: aviso pelo `avisar.py`, chamadas ao qBit, comando SSH (via,
+  chave, known_hosts), modo cópia, PC online, Wake-on-LAN (pacote mágico, broadcast, desiste em ~6 min), escolha do
+  disco (mais livre, destino fixo, folga de 10 GB), cópia em 3 rodadas, SHA-256, Radarr/Sonarr num CT (timeout e saída
+  inválida) e o `main()` de ponta a ponta: avisos que não se repetem, PC ligado pelo worker é desligado no fim, erro
+  para a fila do PC, faixa bloqueada, Jellyfin (filme, série, dúvida perguntada uma vez, erro avisado uma vez) e
+  `--teste` sem gravar nada.
+- Cobertura (trace): worker 47% → 99%, bot 0% → 96% (só o `__main__` e a função já testada à parte ficam fora).
+  127 testes no total.
+
 ## [1.2.1] — 08/12/2026
 
 ### Novo
