@@ -2,6 +2,14 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.2.1] — 08/12/2026
+
+### Novo
+- `tests/test_avisar.py`: 10 testes do aviso que o worker manda no canal (`bot/avisar.py`), rodando o script de verdade
+  sem rede: responde à mensagem original no canal dela; sem estado (ou com o arquivo corrompido) vai ao canal padrão;
+  ninguém é marcado (nem `@everyone` no nome do torrent); texto cortado em 1.990 caracteres; botões Filme/Série no
+  formato que o bot entende; cabeçalhos do bot. 34 testes no total.
+
 ## [1.2.0] — 02/12/2026
 
 ### Novo
