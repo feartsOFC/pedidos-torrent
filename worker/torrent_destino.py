@@ -434,9 +434,11 @@ def main():
     if MODO_COPIA and not TESTE:
         MODO_COPIA.limpar()
     try:
-        est = json.load(open(ESTADO))
+        with open(ESTADO) as f:
+            est = json.load(f)
+        lido = json.dumps(est, sort_keys=True)
     except Exception:
-        est = {}
+        est, lido = {}, None
     def marca(h, chave):
         """True se é a primeira vez (para não repetir aviso)."""
         e = est.setdefault(h, {})
@@ -445,7 +447,11 @@ def main():
         e[chave] = time.time()
         return True
 
-    ts = json.loads(qbit("/torrents/info?tag=discord"))
+    try:
+        ts = json.loads(qbit("/torrents/info?tag=discord"))
+    except (OSError, ValueError) as e:  # URLError/timeout/JSON: qBit fora do ar (CT reiniciando) — uma linha, sem traceback
+        log(f"qBittorrent fora do ar ({getattr(e, 'reason', e)}); tento de novo na próxima rodada")
+        return
     raiz = raiz_midia()
     acordados = set()
     pendentes_pc = {}
@@ -527,7 +533,7 @@ def main():
 
     vivos = {t["hash"] for t in ts}
     est = {h: v for h, v in est.items() if h in vivos}
-    if not TESTE:
+    if not TESTE and json.dumps(est, sort_keys=True) != lido:  # sem mudança não grava (era 1 escrita no HD a cada 5 min)
         gravar_estado(est)
 
 

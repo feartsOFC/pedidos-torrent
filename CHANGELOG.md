@@ -2,6 +2,19 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.2.4] — 14/12/2026
+
+### Corrigido
+- **qBittorrent fora do ar não gera mais traceback.** Quando o qBit não responde (container/CT reiniciando, queda de
+  rede), o worker escreve uma linha só no log ("qBittorrent fora do ar …; tento de novo na próxima rodada") e sai
+  com código 0, em vez de um traceback de ~25 linhas a cada 5 min.
+
+### Mudou
+- **O estado só é gravado quando muda.** Antes o `estado.json` era regravado a cada rodada (288 escritas por dia no
+  disco mesmo sem nenhum pedido); agora só quando um aviso, cópia ou importação altera alguma coisa.
+- 5 testes novos (qBit fora do ar, resposta inválida, estado sem mudança, estado que muda, torrent que sumiu): 132 no
+  total.
+
 ## [1.2.3] — 14/12/2026
 
 ### Mudou

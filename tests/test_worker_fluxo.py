@@ -571,5 +571,48 @@ class TestMainJellyfin(SemAvisoDeArquivo):
         mc.limpar.assert_called_once_with()
 
 
+class TestMainQbitForaEEstado(SemAvisoDeArquivo):
+    """v1.2.4: qBit fora do ar vira uma linha no log (sem traceback); estado sem mudança não é regravado."""
+
+    def test_qbit_fora_do_ar_sai_sem_traceback(self):
+        import urllib.error
+        logs = []
+        def fora(caminho, dados=None):
+            raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+        with mock.patch.object(W, "qbit", fora), mock.patch.object(W, "log", logs.append), \
+                mock.patch.object(W, "gravar_estado") as grava:
+            W.main()
+        self.assertEqual(len(logs), 1)
+        self.assertIn("qBittorrent fora do ar", logs[0])
+        grava.assert_not_called()
+
+    def test_qbit_com_json_invalido_sai_sem_traceback(self):
+        logs = []
+        with mock.patch.object(W, "qbit", lambda c, d=None: b"<html>"), mock.patch.object(W, "log", logs.append):
+            W.main()
+        self.assertIn("qBittorrent fora do ar", logs[0])
+
+    def test_estado_sem_mudanca_nao_regrava(self):
+        Rodada(W, []).rodar()                                # arquivo nao existia -> grava {}
+        self.assertEqual(json.load(open(W.ESTADO)), {})
+        r = Rodada(W, [], estado={})                         # mesma coisa de novo -> nao grava
+        with mock.patch.object(W, "gravar_estado") as grava:
+            r.rodar()
+        grava.assert_not_called()
+
+    def test_estado_que_muda_e_gravado(self):
+        t = torrent("Novo")
+        r = Rodada(W, [t], estado={})
+        with mock.patch.object(W, "gravar_estado", wraps=W.gravar_estado) as grava:
+            r.rodar()
+        grava.assert_called_once()
+        self.assertIn("concluido", r.estado()[t["hash"]])
+
+    def test_torrent_que_sumiu_limpa_o_estado(self):
+        r = Rodada(W, [], estado={"sumiu": {"concluido": 1}})
+        r.rodar()
+        self.assertEqual(r.estado(), {})
+
+
 if __name__ == "__main__":
     unittest.main()
