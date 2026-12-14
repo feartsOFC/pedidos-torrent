@@ -305,7 +305,7 @@ class TestMidia(unittest.TestCase):
     def test_em_ct(self):
         with mock.patch.object(W, "MIDIA", {"ct": 206}), \
                 mock.patch.object(W.subprocess, "check_output", return_value="12345\n") as co:
-            self.assertEqual(W.executar_midia(["python3", "-c", "x"]), ["pct", "exec", "206", "--", "python3", "-c", "x"])
+            self.assertEqual(W.executar_midia(["python3", "-c", "x"]), ["lxc-attach", "-n", "206", "--clear-env", "--", "python3", "-c", "x"])
             self.assertEqual(W.raiz_midia(), "/proc/12345/root")
         self.assertEqual(co.call_args.args[0], ["lxc-info", "-n", "206", "-p", "-H"])
 
@@ -329,10 +329,10 @@ class TestJellyfin(unittest.TestCase):
             r = W.jellyfin({"hash": HASH}, "auto")
         self.assertEqual(r, {"ok": True, "tipo": "filme", "titulo": "Filme X (2024)"})
         cmd = run.call_args.args[0]
-        self.assertEqual(cmd[:5], ["pct", "exec", "206", "--", "python3"])
-        self.assertEqual(cmd[5], "-c")
-        self.assertEqual(cmd[7:9], [HASH, "auto"])
-        cfg = json.loads(cmd[9])
+        self.assertEqual(cmd[:6], ["lxc-attach", "-n", "206", "--clear-env", "--", "python3"])
+        self.assertEqual(cmd[6], "-c")
+        self.assertEqual(cmd[8:10], [HASH, "auto"])
+        cfg = json.loads(cmd[10])
         self.assertEqual(cfg["qbit_url"], "http://127.0.0.1:8080/api/v2")
         self.assertEqual(cfg["grupo"], "media")
         self.assertEqual(run.call_args.kwargs["timeout"], 900)

@@ -89,7 +89,7 @@ pedidos-torrent/
 | **Python 3.11+** no worker | Só biblioteca padrão |
 | **PCs Windows 10/11** | OpenSSH Server com chave, `tar.exe` (já vem no Windows) e Wake-on-LAN ligado na BIOS e na placa |
 | **Radarr + Sonarr** (opcional) | Para o dono "Jellyfin". A pasta de downloads e a biblioteca precisam estar no mesmo disco (hardlink). |
-| **Proxmox** (opcional) | Se o qBit e o *arr rodam num container LXC, o worker usa `pct exec` e lê os arquivos por `/proc/<pid>/root` |
+| **Proxmox** (opcional) | Se o qBit e o *arr rodam num container LXC, o worker usa `lxc-attach` (o mesmo que o `pct exec` faz, mais leve) e lê os arquivos por `/proc/<pid>/root` |
 
 ## Instalação
 
@@ -140,8 +140,8 @@ sudo cp worker/pedidos-torrent.cron /etc/cron.d/pedidos-torrent
 | Chave | Descrição |
 |---|---|
 | `qbit_url` | API do qBittorrent vista pelo worker |
-| `avisar` | Comando que roda o `avisar.py` do bot (ex.: `["docker","exec","pedidos-torrent","python","avisar.py"]`). Via Proxmox: prefixe com `["pct","exec","<ct>","--"]`. |
-| `ssh.via` | Prefixo opcional para sair por outra máquina (ex.: `["pct","exec","204","--"]` quando só ela pode entrar nos PCs) |
+| `avisar` | Comando que roda o `avisar.py` do bot (ex.: `["docker","exec","pedidos-torrent","python","avisar.py"]`). Via Proxmox: prefixe com `["lxc-attach","-n","<ct>","--clear-env","--"]`. |
+| `ssh.via` | Prefixo opcional para sair por outra máquina (ex.: `["lxc-attach","-n","204","--clear-env","--"]` quando só ela pode entrar nos PCs) |
 | `ssh.chave`, `ssh.known_hosts` | Chave e known_hosts usados no SSH para os PCs |
 | `broadcast` | Endereço de broadcast da rede para o Wake-on-LAN |
 | `velocidade_mb_s` | Velocidade estimada da cópia. Serve para não começar uma cópia que cruze uma faixa bloqueada. |

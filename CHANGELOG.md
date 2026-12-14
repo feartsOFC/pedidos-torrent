@@ -2,6 +2,14 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). Mais nova em cima.
 
+## [1.2.3] — 14/12/2026
+
+### Mudou
+- **O worker entra nos containers com `lxc-attach`, e não mais com `pct exec`.** O `pct exec` sobe o Perl do Proxmox a
+  cada chamada (~0,8 s de CPU, lendo do disco); o `lxc-attach -n <ct> --clear-env --` faz a mesma coisa direto. Vale
+  para a importação no Radarr/Sonarr (`executar_midia`) e para os exemplos de `ssh.via` e `avisar` no README. Quem
+  usa `pct exec` na própria config não precisa mudar nada: continua funcionando.
+
 ## [1.2.2] — 08/12/2026
 
 ### Novo

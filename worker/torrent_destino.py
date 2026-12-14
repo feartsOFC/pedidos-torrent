@@ -402,7 +402,9 @@ else:
 
 
 def executar_midia(cmd):
-    return (["pct", "exec", str(MIDIA["ct"]), "--"] + cmd) if MIDIA.get("ct") else cmd
+    # lxc-attach direto (é o que o `pct exec` faz por baixo, sem subir o Perl do Proxmox: ~0,8 s de CPU a menos e
+    # sem ler do HD a cada chamada, que pesa com o disco saturado).
+    return (["lxc-attach", "-n", str(MIDIA["ct"]), "--clear-env", "--"] + cmd) if MIDIA.get("ct") else cmd
 
 
 def raiz_midia():
